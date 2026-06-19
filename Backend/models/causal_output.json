@@ -1,0 +1,20 @@
+{
+  "fatigue_score": {
+    "primary_cause": "sleep_stage",
+    "effect": 0.0149,
+    "z_score": NaN,
+    "score": NaN
+  },
+  "heart_rate": {
+    "primary_cause": "active_energy_Cal",
+    "effect": 0.8329,
+    "z_score": NaN,
+    "score": NaN
+  },
+  "sleep_latency_mins": {
+    "primary_cause": "heart_rate",
+    "effect": 0.0676,
+    "z_score": NaN,
+    "score": NaN
+  }
+}

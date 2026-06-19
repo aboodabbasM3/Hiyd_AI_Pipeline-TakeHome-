@@ -1,0 +1,15 @@
+{
+  "fatigue": "High",
+  "overtraining_probability": 0.1,
+  "sleep_latency_mins": 30.7,
+  "current_state": {
+    "heart_rate": 78.0,
+    "steps": 283.0,
+    "motion_context": 0.0,
+    "sleep_stage": 3.0,
+    "active_energy_Cal": 10.3,
+    "heart_rate_roll6_mean": 78.0,
+    "steps_roll6_mean": 90.67,
+    "active_energy_Cal_roll6_mean": 2.58
+  }
+}

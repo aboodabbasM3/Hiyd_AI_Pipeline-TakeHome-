@@ -1,0 +1,17 @@
+{
+  "fatigue_score": {
+    "sleep_stage": 0.014910350559724806,
+    "active_energy_Cal": -0.028418807931816992,
+    "steps": 0.012353165091221079,
+    "heart_rate": 0.5249649346238965
+  },
+  "heart_rate": {
+    "active_energy_Cal": 0.832945965334742,
+    "steps": 0.7867820159341548,
+    "motion_context": 0.48261783669302083
+  },
+  "sleep_latency_mins": {
+    "heart_rate": 0.06760569656053904,
+    "active_energy_Cal": -0.007846220242594454
+  }
+}
