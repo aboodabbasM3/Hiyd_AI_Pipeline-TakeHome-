@@ -12,24 +12,24 @@
   "after_plan": {
     "fatigue": "Medium",
     "overtraining_probability": 1.0,
-    "sleep_latency_mins": 24.3
+    "sleep_latency_mins": 21.2
   },
-  "improvement_score": 11.9355,
+  "improvement_score": 12.7685,
   "plan": [
     {
-      "action": "20 minute nap",
-      "targets": "fatigue_score",
-      "description": "Midday nap restores alertness without disrupting night sleep"
-    },
-    {
-      "action": "avoid caffeine after 2pm",
-      "targets": "sleep_latency_mins",
-      "description": "Caffeine has a 5-6 hour half life \u2014 cutting it off early clears your system before bed"
+      "action": "sit and rest 20 mins",
+      "targets": "heart_rate",
+      "description": "Removes postural and movement HR elevation"
     },
     {
       "action": "reduce steps by half",
       "targets": "overtraining",
       "description": "Cuts activity volume without stopping movement entirely"
+    },
+    {
+      "action": "sleep an extra hour",
+      "targets": "fatigue_score",
+      "description": "More sleep directly reduces fatigue through deeper recovery"
     }
   ]
 }

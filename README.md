@@ -80,6 +80,30 @@ Server starts at `http://localhost:8000`. Docs at `http://localhost:8000/docs`.
 
 ---
 
+## Nutrition Layer
+
+Three nutrition signals flow through the full pipeline — ingestion, prediction, causal reasoning, and optimization.
+
+**Features added:**
+- `caffeine_mg` — milligrams of caffeine consumed per hour, nonzero only at consumption events
+- `meal_calories` — calories consumed per hour, nonzero only at meal times  
+- `alcohol_units` — units of alcohol consumed per hour, nonzero only on drinking occasions
+- Rolling 6-hour averages computed for caffeine and meals to give models temporal memory of recent consumption
+
+**Causal layer:** Afternoon caffeine is modeled as a daily binary indicator `had_afternoon_caffeine` (any caffeine after 2pm) which gives DoWhy enough variation to identify the effect. Caffeine's causal effect on sleep latency was calibrated to peer-reviewed literature — meta-analysis of 24 studies found a mean effect of 9.1 minutes delay in sleep onset. Sign constraints were applied to known physiological relationships where synthetic data collinearity produced incorrect directions.
+
+**Optimization layer:** Two new nutrition-targeting actions added:
+- **Avoid caffeine after 2pm** — clears active caffeine before bed
+- **Eat dinner before 7pm** — allows digestion to complete before sleep onset
+
+## Test Scenarios
+
+Three test JSON files in the `tests/` folder demonstrate different pipeline outputs:
+
+- `test_caffeine.json` — sedentary user with late afternoon caffeine, should surface caffeine as primary cause of sleep latency
+- `test_overtraining.json` — three consecutive hard workout days, should flag overtraining and recommend rest
+- `test_fatigue.json` — consistently delayed sleep onset and fragmented nights, should flag high fatigue and poor sleep
+
 ## API Endpoints
 
 `POST /analyze` — accepts a HealthKit JSON file, runs the full pipeline, returns the action plan and opening message

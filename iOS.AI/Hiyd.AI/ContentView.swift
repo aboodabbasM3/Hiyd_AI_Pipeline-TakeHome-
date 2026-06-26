@@ -15,16 +15,18 @@
 
 import SwiftUI
 import HealthKit
+import UIKit
+import UniformTypeIdentifiers
 
 // MARK: - Backend configuration
 
 enum Backend {
     /// The FastAPI `/analyze` endpoint. On a physical device "localhost" points at
     /// the phone itself, so swap in your Mac's LAN IP (e.g. http://192.168.1.20:8000).
-    static let analyzeURL = URL(string: "http://192.168.4.26:8000/analyze")!
+    static let analyzeURL = URL(string: "http://192.168.4.83:8000/analyze")!
 
     /// The FastAPI `/chat` endpoint (same host as `analyzeURL`).
-    static let chatURL = URL(string: "http://192.168.4.26:8000/chat")!
+    static let chatURL = URL(string: "http://192.168.4.83:8000/chat")!
 }
 
 // MARK: - Outgoing JSON payload (exact schema required by the backend)
@@ -227,6 +229,38 @@ final class HealthKitManager: ObservableObject {
             self.status    = "Analysis complete."
         } catch {
             fail("Failed: \(error.localizedDescription)")
+        }
+    }
+
+    // MARK: File upload entry point
+
+    /// Uploads a user-selected JSON file to `/analyze`, reusing the exact same
+    /// multipart upload + decode path as the HealthKit flow. Navigation to the
+    /// chat screen happens automatically once `result` becomes non-nil.
+    func analyzeFile(_ pickResult: Result<Data, Error>) {
+        switch pickResult {
+        case .failure(let error):
+            fail("Could not read the file: \(error.localizedDescription)")
+        case .success(let fileData):
+            isLoading    = true
+            errorMessage = nil
+            result       = nil
+            rawResponse  = nil
+            readingCount = 0
+            status       = "Uploading file to the backend…"
+
+            Task { @MainActor in
+                do {
+                    let responseData = try await upload(fileData)
+                    status = "Parsing analysis…"
+                    decodeResponse(responseData)
+                    self.lastSync  = Date()
+                    self.isLoading = false
+                    self.status    = "Analysis complete."
+                } catch {
+                    fail("Failed: \(error.localizedDescription)")
+                }
+            }
         }
     }
 
@@ -480,12 +514,65 @@ private extension Data {
     }
 }
 
+// MARK: - JSON file picker
+
+/// Wraps `UIDocumentPickerViewController` so the user can pick a `.json` file.
+/// On selection the file is read as `Data` and handed back via `onPick`.
+struct JSONDocumentPicker: UIViewControllerRepresentable {
+    let onPick: (Result<Data, Error>) -> Void
+    let onCancel: () -> Void
+
+    func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
+        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.json],
+                                                    asCopy: true)
+        picker.allowsMultipleSelection = false
+        picker.delegate = context.coordinator
+        return picker
+    }
+
+    func updateUIViewController(_ uiViewController: UIDocumentPickerViewController,
+                               context: Context) {}
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(onPick: onPick, onCancel: onCancel)
+    }
+
+    final class Coordinator: NSObject, UIDocumentPickerDelegate {
+        let onPick: (Result<Data, Error>) -> Void
+        let onCancel: () -> Void
+
+        init(onPick: @escaping (Result<Data, Error>) -> Void,
+             onCancel: @escaping () -> Void) {
+            self.onPick = onPick
+            self.onCancel = onCancel
+        }
+
+        func documentPicker(_ controller: UIDocumentPickerViewController,
+                            didPickDocumentsAt urls: [URL]) {
+            guard let url = urls.first else { onCancel(); return }
+            let didAccess = url.startAccessingSecurityScopedResource()
+            defer { if didAccess { url.stopAccessingSecurityScopedResource() } }
+            do {
+                let data = try Data(contentsOf: url)
+                onPick(.success(data))
+            } catch {
+                onPick(.failure(error))
+            }
+        }
+
+        func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+            onCancel()
+        }
+    }
+}
+
 // MARK: - View
 
 struct ContentView: View {
 
     @StateObject private var manager = HealthKitManager()
     @State private var showChat = false
+    @State private var showFilePicker = false
 
     var body: some View {
         NavigationStack {
@@ -511,6 +598,12 @@ struct ContentView: View {
 
                     syncButton
 
+                    Text("or")
+                        .font(.subheadline)
+                        .foregroundStyle(.gray)
+
+                    uploadButton
+
                     Text("Reads the last 7 days and POSTs them to \(Backend.analyzeURL.absoluteString).")
                         .font(.caption)
                         .foregroundStyle(.tertiary)
@@ -529,6 +622,15 @@ struct ContentView: View {
             .onChange(of: manager.result == nil) { _, isNil in
                 // result transitioned from nil → decoded analysis: open the chat.
                 if !isNil { showChat = true }
+            }
+            .sheet(isPresented: $showFilePicker) {
+                JSONDocumentPicker(
+                    onPick: { result in
+                        showFilePicker = false
+                        manager.analyzeFile(result)
+                    },
+                    onCancel: { showFilePicker = false }
+                )
             }
         }
     }
@@ -590,6 +692,23 @@ struct ContentView: View {
         }
         .buttonStyle(.borderedProminent)
         .tint(.red)
+        .disabled(manager.isLoading)
+    }
+
+    private var uploadButton: some View {
+        Button {
+            showFilePicker = true
+        } label: {
+            HStack {
+                Image(systemName: "doc.badge.arrow.up")
+                Text("Upload JSON File")
+                    .font(.headline)
+            }
+            .frame(maxWidth: .infinity)
+            .padding()
+        }
+        .buttonStyle(.borderedProminent)
+        .tint(.blue)
         .disabled(manager.isLoading)
     }
 }
