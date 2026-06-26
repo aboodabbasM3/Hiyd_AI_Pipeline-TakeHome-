@@ -146,6 +146,110 @@ def build_day_configs() -> list:
     return configs
 
 
+# ── Nutrition configuration ───────────────────────────────────────────────────
+# For each day, decide caffeine / meal / alcohol events and at what hour, based
+# on that day's existing day_configs entry. Events are grouped by hour so the
+# main loop can assign them to the first sample that falls in the matching hour.
+
+def build_nutrition_configs() -> dict:
+    nutrition = {}
+    for d in range(DAYS):
+        cfg        = day_configs[d]
+        date       = START_DATE + timedelta(days=d)
+        is_wday    = date.weekday() < 5
+        is_weekend = not is_wday
+        is_sick    = cfg["is_sick"]
+        is_travel  = cfg["is_travel"]
+        wtype      = cfg["week_type"]
+        is_heavy   = wtype == "heavy_training"
+        is_poor_wk = wtype == "poor_sleep"
+
+        by_hour: dict = {}
+
+        def add(hour, key, val):
+            slot = by_hour.setdefault(
+                hour, {"caffeine_mg": 0.0, "meal_calories": 0.0, "alcohol_units": 0.0}
+            )
+            slot[key] += float(val)
+
+        # ── Caffeine (independent events) ─────────────────────────────────────
+        if not is_sick:
+            if np.random.random() < 0.80:                       # morning coffee
+                add(int(np.random.choice([7, 8])), "caffeine_mg",
+                    np.random.uniform(150, 200))
+            if np.random.random() < 0.25:                       # afternoon coffee
+                add(int(np.random.choice([13, 14])), "caffeine_mg",
+                    np.random.uniform(100, 150))
+            late_caf_p = 0.60 if (is_poor_wk or is_travel) else 0.40
+            if np.random.random() < late_caf_p:                 # late caffeine
+                add(int(np.random.choice([16, 17, 18])), "caffeine_mg",
+                    np.random.uniform(150, 200))
+
+        # ── Meals (every day) ─────────────────────────────────────────────────
+        meal_mult = 1.2 if is_heavy else 1.0
+        if is_sick:
+            add(int(np.random.choice([7, 8])),  "meal_calories",
+                np.random.uniform(200, 400) * meal_mult)          # breakfast
+            add(int(np.random.choice([12, 13])), "meal_calories",
+                np.random.uniform(200, 400) * meal_mult)          # lunch
+            add(int(np.random.choice([18, 19])), "meal_calories",
+                np.random.uniform(200, 400) * meal_mult)          # dinner (no late)
+        else:
+            add(int(np.random.choice([7, 8])), "meal_calories",
+                np.random.uniform(400, 600) * meal_mult)          # breakfast
+            lunch_h = int(np.random.choice([14, 15])) if is_travel \
+                else int(np.random.choice([12, 13]))
+            add(lunch_h, "meal_calories",
+                np.random.uniform(500, 700) * meal_mult)          # lunch
+            late_dinner_p = 0.40 if is_poor_wk else 0.25
+            if np.random.random() < late_dinner_p:                # late heavy dinner
+                add(int(np.random.choice([20, 21, 22])), "meal_calories",
+                    np.random.uniform(700, 900) * meal_mult)
+            else:                                                 # normal dinner
+                add(int(np.random.choice([18, 19])), "meal_calories",
+                    np.random.uniform(500, 750) * meal_mult)
+
+        # ── Alcohol (never before hour 19) ────────────────────────────────────
+        if not is_sick and not is_heavy:
+            if is_weekend:
+                if np.random.random() < 0.25:
+                    add(int(np.random.choice([20, 21, 22])), "alcohol_units",
+                        np.random.uniform(2, 4))
+            else:
+                if np.random.random() < 0.10:
+                    add(int(np.random.choice([20, 21])), "alcohol_units",
+                        np.random.uniform(1, 2))
+
+        # ── Derived flags used by the label modifications ─────────────────────
+        had_late_caffeine = any(
+            slot["caffeine_mg"] > 0 for hr, slot in by_hour.items() if hr > 15
+        )
+        had_alcohol = any(slot["alcohol_units"] > 0 for slot in by_hour.values())
+        total_meal_calories = sum(slot["meal_calories"] for slot in by_hour.values())
+        # late heavy dinner: meal event after hour 19 with calories > 650
+        late_dinner_cals = max(
+            (slot["meal_calories"] for hr, slot in by_hour.items()
+             if hr > 19 and slot["meal_calories"] > 650),
+            default=0.0,
+        )
+        # rows in the 2 hours immediately following a late meal event (after 19)
+        post_late_meal_hours = set()
+        for hr, slot in by_hour.items():
+            if hr > 19 and slot["meal_calories"] > 0:
+                post_late_meal_hours.update([hr + 1, hr + 2])
+
+        nutrition[d] = {
+            "by_hour":              by_hour,
+            "had_late_caffeine":    had_late_caffeine,
+            "had_alcohol":          had_alcohol,
+            "total_meal_calories":  total_meal_calories,
+            "late_dinner_cals":     late_dinner_cals,
+            "post_late_meal_hours": post_late_meal_hours,
+        }
+
+    return nutrition
+
+
 # ── Sleep context lookup ──────────────────────────────────────────────────────
 
 def get_sleep_ctx(ts: datetime, day_idx: int) -> tuple:
@@ -163,7 +267,8 @@ def get_sleep_ctx(ts: datetime, day_idx: int) -> tuple:
 
 # ── Main generation loop ──────────────────────────────────────────────────────
 
-day_configs = build_day_configs()
+day_configs       = build_day_configs()
+nutrition_configs = build_nutrition_configs()
 records = []
 
 for day_idx in range(DAYS):
@@ -172,6 +277,11 @@ for day_idx in range(DAYS):
     hr_shift = cfg["hr_shift"]
     act_mult = cfg["act_mult"]
     workouts = cfg["workout_hours"]
+
+    ncfg            = nutrition_configs[day_idx]
+    by_hour         = ncfg["by_hour"]
+    post_meal_hours = ncfg["post_late_meal_hours"]
+    assigned_hours  = set()
 
     current_time = date
 
@@ -237,6 +347,22 @@ for day_idx in range(DAYS):
                 active_energy_Cal = round(float(np.random.uniform(0.8, 3.5)) * act_mult, 2)
             sleep_stage = None
 
+        # ── Heart-rate bump in the 2 hours following a late meal ────────────
+        if (not is_sleeping) and (not is_exercising) and (hour in post_meal_hours):
+            hr = int(hr + np.random.uniform(3, 8))
+
+        # ── Nutrition events ────────────────────────────────────────────────
+        # First sample in a matching hour takes the event; later ones get zero.
+        caffeine_mg   = 0.0
+        meal_calories = 0.0
+        alcohol_units = 0.0
+        if hour in by_hour and hour not in assigned_hours:
+            slot          = by_hour[hour]
+            caffeine_mg   = round(slot["caffeine_mg"], 1)
+            meal_calories = round(slot["meal_calories"], 1)
+            alcohol_units = round(slot["alcohol_units"], 2)
+            assigned_hours.add(hour)
+
         records.append({
             "timestamp":         current_time.strftime("%Y-%m-%d %H:%M:%S"),
             "heart_rate":        hr,
@@ -244,6 +370,9 @@ for day_idx in range(DAYS):
             "motion_context":    motion_context,
             "sleep_stage":       sleep_stage,
             "active_energy_Cal": active_energy_Cal,
+            "caffeine_mg":       caffeine_mg,
+            "meal_calories":     meal_calories,
+            "alcohol_units":     alcohol_units,
             "_night_idx":        night_idx,   # dropped before CSV output
         })
 
@@ -285,7 +414,19 @@ for n in range(DAYS):
         latency_per_day[morning] = np.nan
         continue
 
-    latency_per_day[morning] = round((asleep["_ts"].iloc[0] - first_inbed).total_seconds() / 60, 1)
+    base_lat = (asleep["_ts"].iloc[0] - first_inbed).total_seconds() / 60
+
+    # Nutrition modifiers for the evening that preceded this night (day n).
+    ncfg = nutrition_configs[n]
+    lat  = base_lat
+    if ncfg["had_late_caffeine"]:        # late caffeine after hour 15
+        lat += np.random.uniform(35, 55)
+    if ncfg["late_dinner_cals"] > 0:     # late heavy dinner (>650 kcal after 19)
+        lat += np.random.uniform(10, 25)
+    if ncfg["had_alcohol"]:              # any alcohol that day
+        lat -= np.random.uniform(3, 10)
+    lat += np.random.normal(0, 4)        # keep it probabilistic
+    latency_per_day[morning] = round(float(np.clip(lat, 8, 120)), 1)
 
 df["sleep_latency_mins"] = df["_date"].map(latency_per_day)
 
@@ -323,6 +464,12 @@ BASELINE_ENERGY = float(daily_energy.median())
 # Date-to-config lookup
 date_to_cfg = {
     (START_DATE + timedelta(days=d)).date(): day_configs[d]
+    for d in range(DAYS)
+}
+
+# Date-to-nutrition lookup (for fatigue modifiers)
+date_to_nutrition = {
+    (START_DATE + timedelta(days=d)).date(): nutrition_configs[d]
     for d in range(DAYS)
 }
 
@@ -373,6 +520,15 @@ for day in sorted(df["_date"].unique()):
 
     raw = comp_depth + comp_dur + comp_hr + comp_en + quality_pen + modifier
     raw += float(np.random.normal(0, 0.4))
+
+    # (7) Nutrition modifiers
+    prev_nut = date_to_nutrition.get(day - timedelta(days=1))
+    cur_nut  = date_to_nutrition.get(day)
+    if prev_nut and prev_nut["had_alcohol"]:                  # previous night alcohol
+        raw += float(np.random.uniform(0.8, 1.8))
+    if cur_nut and cur_nut["total_meal_calories"] < 1200:     # undereating
+        raw += float(np.random.uniform(0.5, 1.2))
+
     raw_fatigue[day] = float(np.clip(raw, 0.0, 10.0))
 
 # Temporal accumulation: sustained bad periods compound fatigue
@@ -464,3 +620,12 @@ sick_n   = sum(1 for c in day_configs if c["is_sick"])
 travel_n = sum(1 for c in day_configs if c["is_travel"])
 print(f"  sick (any week)  {sick_n} days")
 print(f"  travel (any wk)  {travel_n} days")
+
+print(f"\nNutrition columns:")
+print(f"{'column':<16} {'% rows nonzero':>15} {'mean nonzero':>14}")
+print("-" * 47)
+for col in ["caffeine_mg", "meal_calories", "alcohol_units"]:
+    nonzero = df[df[col] > 0][col]
+    pct     = len(nonzero) / len(df) * 100
+    mean_nz = float(nonzero.mean()) if len(nonzero) else 0.0
+    print(f"{col:<16} {pct:>14.2f}% {mean_nz:>14.1f}")

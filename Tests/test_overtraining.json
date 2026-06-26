@@ -1,0 +1,24 @@
+{
+  "readings": [
+    {"timestamp": "2026-06-19 07:00:00", "heart_rate": 58, "steps": 0, "motion_context": 0, "sleep_stage": "asleepDeep", "active_energy": 30},
+    {"timestamp": "2026-06-19 08:00:00", "heart_rate": 62, "steps": 800, "motion_context": 0, "sleep_stage": null, "active_energy": 75, "meal_calories": 450},
+    {"timestamp": "2026-06-19 12:00:00", "heart_rate": 66, "steps": 1000, "motion_context": 0, "sleep_stage": null, "active_energy": 95, "meal_calories": 550},
+    {"timestamp": "2026-06-19 18:00:00", "heart_rate": 145, "steps": 9500, "motion_context": 2, "sleep_stage": null, "active_energy": 920},
+    {"timestamp": "2026-06-19 19:00:00", "heart_rate": 88, "steps": 2000, "motion_context": 2, "sleep_stage": null, "active_energy": 180, "meal_calories": 600},
+    {"timestamp": "2026-06-19 22:00:00", "heart_rate": 72, "steps": 100, "motion_context": 0, "sleep_stage": "inBed", "active_energy": 44},
+    {"timestamp": "2026-06-20 00:00:00", "heart_rate": 60, "steps": 0, "motion_context": 0, "sleep_stage": "asleepCore", "active_energy": 34},
+    {"timestamp": "2026-06-20 08:00:00", "heart_rate": 64, "steps": 900, "motion_context": 0, "sleep_stage": null, "active_energy": 80, "meal_calories": 480},
+    {"timestamp": "2026-06-20 12:00:00", "heart_rate": 68, "steps": 1200, "motion_context": 0, "sleep_stage": null, "active_energy": 100, "meal_calories": 560},
+    {"timestamp": "2026-06-20 18:00:00", "heart_rate": 152, "steps": 10200, "motion_context": 2, "sleep_stage": null, "active_energy": 980},
+    {"timestamp": "2026-06-20 19:00:00", "heart_rate": 92, "steps": 2200, "motion_context": 2, "sleep_stage": null, "active_energy": 200, "meal_calories": 620},
+    {"timestamp": "2026-06-20 22:00:00", "heart_rate": 78, "steps": 100, "motion_context": 0, "sleep_stage": "inBed", "active_energy": 48},
+    {"timestamp": "2026-06-21 00:00:00", "heart_rate": 63, "steps": 0, "motion_context": 0, "sleep_stage": "asleepCore", "active_energy": 36},
+    {"timestamp": "2026-06-21 08:00:00", "heart_rate": 66, "steps": 1000, "motion_context": 0, "sleep_stage": null, "active_energy": 85, "meal_calories": 500},
+    {"timestamp": "2026-06-21 12:00:00", "heart_rate": 70, "steps": 1300, "motion_context": 0, "sleep_stage": null, "active_energy": 110, "meal_calories": 580},
+    {"timestamp": "2026-06-21 18:00:00", "heart_rate": 158, "steps": 11000, "motion_context": 2, "sleep_stage": null, "active_energy": 1050},
+    {"timestamp": "2026-06-21 19:00:00", "heart_rate": 95, "steps": 2500, "motion_context": 2, "sleep_stage": null, "active_energy": 220, "meal_calories": 640},
+    {"timestamp": "2026-06-21 22:00:00", "heart_rate": 82, "steps": 150, "motion_context": 0, "sleep_stage": "inBed", "active_energy": 52},
+    {"timestamp": "2026-06-22 00:00:00", "heart_rate": 66, "steps": 0, "motion_context": 0, "sleep_stage": "asleepCore", "active_energy": 38},
+    {"timestamp": "2026-06-22 08:00:00", "heart_rate": 68, "steps": 1100, "motion_context": 0, "sleep_stage": null, "active_energy": 90, "meal_calories": 520}
+  ]
+}

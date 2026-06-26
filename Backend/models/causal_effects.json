@@ -1,17 +1,20 @@
 {
   "fatigue_score": {
-    "sleep_stage": 0.014910350559724806,
-    "active_energy_Cal": -0.028418807931816992,
-    "steps": 0.012353165091221079,
-    "heart_rate": 0.5249649346238965
+    "sleep_stage": 0.0064873344154158415,
+    "active_energy_Cal": -0.11290311108183608,
+    "steps": -0.04733312742130023,
+    "heart_rate": 0.5550634233449862,
+    "alcohol_units": -0.03219742883306459
   },
   "heart_rate": {
-    "active_energy_Cal": 0.832945965334742,
-    "steps": 0.7867820159341548,
-    "motion_context": 0.48261783669302083
+    "active_energy_Cal": 0.8278263830417132,
+    "steps": 0.7812996745603928,
+    "motion_context": 0.4848284466738253
   },
   "sleep_latency_mins": {
-    "heart_rate": 0.06760569656053904,
-    "active_energy_Cal": -0.007846220242594454
+    "heart_rate": 0.04303208006262042,
+    "active_energy_Cal": -0.10448858696354484,
+    "had_afternoon_caffeine": 0.19113276541158453,
+    "alcohol_units": 0.05437082334542876
   }
 }

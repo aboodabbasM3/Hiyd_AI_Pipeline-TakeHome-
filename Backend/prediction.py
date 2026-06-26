@@ -7,7 +7,9 @@ import os
 
 FEATURES = [
     'heart_rate', 'steps', 'motion_context', 'sleep_stage', 'active_energy_Cal',
-    'heart_rate_roll6_mean', 'steps_roll6_mean', 'active_energy_Cal_roll6_mean'
+    'caffeine_mg', 'meal_calories', 'alcohol_units',
+    'heart_rate_roll6_mean', 'steps_roll6_mean', 'active_energy_Cal_roll6_mean',
+    'caffeine_mg_roll6_mean', 'meal_calories_roll6_mean'
 ]
 
 MODELS_DIR = "models"

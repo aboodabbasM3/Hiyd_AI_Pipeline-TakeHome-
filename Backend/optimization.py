@@ -5,8 +5,12 @@ import json
 import pygad
 import sys
 
-FEATURES = ['heart_rate', 'steps', 'motion_context', 'sleep_stage', 'active_energy_Cal',
-            'heart_rate_roll6_mean', 'steps_roll6_mean', 'active_energy_Cal_roll6_mean']
+FEATURES = [
+    'heart_rate', 'steps', 'motion_context', 'sleep_stage', 'active_energy_Cal',
+    'caffeine_mg', 'meal_calories', 'alcohol_units',
+    'heart_rate_roll6_mean', 'steps_roll6_mean', 'active_energy_Cal_roll6_mean',
+    'caffeine_mg_roll6_mean', 'meal_calories_roll6_mean'
+]
 
 LIMITS = {
     "heart_rate":                    (30, 200),
@@ -17,10 +21,35 @@ LIMITS = {
     "heart_rate_roll6_mean":         (30, 200),
     "steps_roll6_mean":              (0, 60000),
     "active_energy_Cal_roll6_mean":  (0, 500),
+    "caffeine_mg":              (0, 400),
+    "meal_calories":            (0, 1200),
+    "alcohol_units":            (0, 10),
+    "caffeine_mg_roll6_mean":   (0, 400),
+    "meal_calories_roll6_mean": (0, 1200),
 }
 
 def load_actions(normal_steps=25220, normal_energy=363, normal_hr=71.8):
     return [
+        {
+            "name": "avoid caffeine after 2pm",
+            "targets": "sleep_latency_mins",
+            "description": "Caffeine has a 5-6 hour half life — cutting it off early clears your system before bed",
+            "expected": {
+                "caffeine_mg": 0,
+                "caffeine_mg_roll6_mean": 0
+            }
+        },
+        {
+            "name": "eat dinner before 7pm",
+            "targets": "sleep_latency_mins",
+            "description": "Finishing digestion 3 hours before bed lowers HR and speeds sleep onset",
+            "expected": {
+                "meal_calories": 0,
+                "meal_calories_roll6_mean": 0,
+                "heart_rate": 67,
+                "heart_rate_roll6_mean": 67
+            }
+        },
         {
             "name": "diaphragmatic breathing",
             "targets": "heart_rate",
@@ -117,6 +146,17 @@ def run(vectorized_path: str = "vectorized_data.csv",
 
     # Load data and models
     df = pd.read_csv(vectorized_path, index_col="timestamp", parse_dates=True)
+
+    # Compute had_afternoon_caffeine daily flag
+    df['had_afternoon_caffeine'] = 0
+    for date in pd.Series(df.index.date).unique():
+        day_mask = df.index.date == date
+        day_data = df[day_mask]
+        afternoon_hours = day_data.between_time('15:00', '23:59')
+        had_late = (afternoon_hours['caffeine_mg'] > 0).any()
+        if had_late:
+            df.loc[day_mask, 'had_afternoon_caffeine'] = 1
+
     current_state = df.iloc[-1].copy()
 
     model_fatigue    = joblib.load("models/model_fatigue.joblib")

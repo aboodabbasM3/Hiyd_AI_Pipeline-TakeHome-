@@ -1,15 +1,20 @@
 {
   "fatigue": "High",
-  "overtraining_probability": 0.1,
-  "sleep_latency_mins": 30.7,
+  "overtraining_probability": 0.42,
+  "sleep_latency_mins": 71.4,
   "current_state": {
-    "heart_rate": 78.0,
-    "steps": 283.0,
+    "heart_rate": 65.0,
+    "steps": 0.0,
     "motion_context": 0.0,
-    "sleep_stage": 3.0,
-    "active_energy_Cal": 10.3,
-    "heart_rate_roll6_mean": 78.0,
-    "steps_roll6_mean": 90.67,
-    "active_energy_Cal_roll6_mean": 2.58
+    "sleep_stage": 1.0,
+    "active_energy_Cal": 31.0,
+    "caffeine_mg": 0.0,
+    "meal_calories": 0.0,
+    "alcohol_units": 0.0,
+    "heart_rate_roll6_mean": 70.0,
+    "steps_roll6_mean": 13.33,
+    "active_energy_Cal_roll6_mean": 17.83,
+    "caffeine_mg_roll6_mean": 0.0,
+    "meal_calories_roll6_mean": 0.0
   }
 }

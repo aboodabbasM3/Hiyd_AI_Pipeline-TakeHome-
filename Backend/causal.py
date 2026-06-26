@@ -9,6 +9,17 @@ def run(vectorized_path: str = "vectorized_data.csv",
 
     # Load data and causal effects
     df = pd.read_csv(vectorized_path, index_col="timestamp", parse_dates=True)
+
+    # Compute had_afternoon_caffeine daily flag
+    df['had_afternoon_caffeine'] = 0
+    for date in df.index.date:
+        day_mask = df.index.date == date
+        day_data = df[day_mask]
+        afternoon_hours = day_data.between_time('15:00', '23:59')
+        had_late = (afternoon_hours['caffeine_mg'] > 0).any()
+        if had_late:
+            df.loc[day_mask, 'had_afternoon_caffeine'] = 1
+
     with open(effects_path) as f:
         causal_effects = json.load(f)
 
